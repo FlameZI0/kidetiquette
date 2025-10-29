@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spot the Mistake!</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Poppins, Arial, sans-serif;
+    display: flex;
+    height: 100vh;
+    background: #f0f4ff;
+    overflow: hidden;
+  }
+
+  .container {
+    display: flex;
+    width: 100%;
+    animation: fadeIn 0.4s ease-in-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .image-box {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #dfe9ff;
+  }
+
+  .image-box img {
+    max-width: 90%;
+    max-height: 90%;
+    border-radius: 15px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    transition: transform 0.3s;
+  }
+
+  .image-box img:hover {
+    transform: scale(1.03);
+  }
+
+  .quiz-box {
+    flex: 1;
+    background: white;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: -5px 0 25px rgba(0,0,0,0.1);
+    animation: slideIn 0.4s ease;
+  }
+
+  @keyframes slideIn {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  h2 {
+    margin-bottom: 20px;
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  button {
+    padding: 12px;
+    margin: 8px 0;
+    width: 100%;
+    border: none;
+    font-size: 17px;
+    cursor: pointer;
+    border-radius: 8px;
+    background: #ececec;
+    transition: 0.25s;
+  }
+
+  button:hover {
+    background: #d2d2d2;
+  }
+
+  .correct { background: #4CAF50 !important; color: white; }
+  .wrong { background: #ff4d4d !important; color: white; }
+
+  #scorebar {
+    margin-top: 10px;
+    font-weight: bold;
+    font-size: 16px;
+  }
+
+  .next-btn {
+    background: #4d79ff;
+    color: white;
+  }
+
+  .next-btn:hover {
+    background: #2f56f0;
+  }
+
+  .results {
+    padding: 30px;
+    width: 100%;
+  }
+
+  .result-item {
+    background: #f9f9f9;
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div id="game" class="container">
+  <div class="image-box">
+    <img id="img" src="">
+  </div>
+
+  <div class="quiz-box">
+    <h2 id="question">Loading...</h2>
+    <div id="options"></div>
+    <p id="feedback" style="font-weight:bold;"></p>
+    <p id="scorebar"></p>
+    <button id="nextBtn" class="next-btn" style="display:none;" onclick="next()">Next →</button>
+  </div>
+</div>
+
+<script>
+// QUESTIONS
+const quiz = [
+  { img:"\pic1.png",
+    q:"What's wrong in this picture?",
+    options:["Kid threw wrapper on floor","Kid cleaned the table","Kid recycled properly"],
+    answer:0
+  },
+  { img:"\pic2.png",
+    q:"What's wrong?",
+    options:["Lights left on","Lights turned off","Curtains open"],
+    answer:0
+  },
+  { img:"\pic3.png",
+    q:"What mistake did the kid make?",
+    options:["Toys left on floor","Toys organized","Kid vacuumed"],
+    answer:0
+  },
+  { img:"\pic4.png",
+    q:"What's wrong?",
+    options:["His veggies are complete","Kid is eating with dirty hands","Kid cleaned his hands"],
+    answer:1
+  }
+];
+
+let i = 0, score = 0, time = 15, timer;
+let results = [];
+
+function load() {
+  const d = quiz[i];
+  document.getElementById("img").src = d.img;
+  document.getElementById("question").innerText = d.q;
+
+  const opt = document.getElementById("options");
+  opt.innerHTML = "";
+  d.options.forEach((t,idx)=>{
+    let b = document.createElement("button");
+    b.innerText = t;
+    b.onclick = ()=>check(idx, b);
+    opt.appendChild(b);
+  });
+
+  document.getElementById("feedback").innerText = "";
+  document.getElementById("nextBtn").style.display = "none";
+  time = 15;
+  timer = setInterval(()=>{
+    time--;
+    updateScore();
+    if(time<=0){ clearInterval(timer); autoFail(); }
+  },1000);
+
+  updateScore();
+}
+
+function check(sel, btn) {
+  clearInterval(timer);
+  const correct = quiz[i].answer;
+  const buttons = document.querySelectorAll("#options button");
+  buttons.forEach(b=>b.disabled = true);
+
+  if(sel === correct){
+    btn.classList.add("correct");
+    score++;
+    results.push({q:quiz[i].q, correct:true});
+  } else {
+    btn.classList.add("wrong");
+    buttons[correct].classList.add("correct");
+    results.push({q:quiz[i].q, correct:false});
+  }
+
+  document.getElementById("feedback").innerText = sel===correct?"✅ Correct!":"❌ Wrong!";
+  document.getElementById("nextBtn").style.display = "block";
+  updateScore();
+}
+
+function autoFail() {
+  const correct = quiz[i].answer;
+  const buttons = document.querySelectorAll("#options button");
+  buttons.forEach((b,idx)=>{b.disabled=true; if(idx===correct) b.classList.add("correct")});
+  results.push({q:quiz[i].q, correct:false});
+  document.getElementById("feedback").innerText = "⏰ Time's up!";
+  document.getElementById("nextBtn").style.display = "block";
+  updateScore();
+}
+
+function updateScore(){
+  document.getElementById("scorebar").innerText = `Score: ${score}/${quiz.length} | Time: ${time}s`;
+}
+
+function next() {
+  i++;
+  if(i >= quiz.length) return finish();
+  load();
+}
+
+function finish() {
+  document.body.innerHTML = `<div class='results'>
+    <h1>Game Over!</h1>
+    <h2>Final Score: ${score} / ${quiz.length}</h2><br>
+    <h3>Review:</h3>
+    ${results.map((r,idx)=>`
+      <div class='result-item'>
+        <strong>Q${idx+1}:</strong> ${r.q}<br>
+        Result: ${r.correct? "✅ Correct":"❌ Wrong"}
+      </div>`).join("")}
+  </div>`;
+}
+
+load();
+</script>
+</body>
+</html>
